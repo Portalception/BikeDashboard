@@ -8,13 +8,18 @@ Bike Dashboard
 
 ## Short description (max 80)
 
-Private fuel, cost and service tracker for motorbikes in Singapore and Malaysia
+Light, free motorbike fuel and service tracker. No sign-up, no ads, no payments.
 
 ## Full description (max 4000)
 
 Paste as is: each paragraph and bullet is one line, so the store shows no stray line breaks.
 
-Bike Dashboard is a simple, private tracker for your motorbike's fuel, costs and servicing, made for riders who fill up in Singapore and Malaysia.
+Bike Dashboard is a lightweight fuel, cost and servicing tracker for your motorbike, made for riders who fill up in Singapore and Malaysia.
+
+✔ Completely free: no payments, no subscriptions, no in-app purchases
+✔ No ads, ever
+✔ No sign-up or account: open it and start logging
+✔ Lightweight: about a 4 MB download, and it works fully offline
 
 Logging a fill-up takes seconds: one question per card, in the order you do it at the pump.
 
@@ -40,8 +45,8 @@ MADE YOURS
 • Light, dark and pure black themes, your own colours and alternative app icons.
 • Animated riding backgrounds, like a racetrack or rain on your visor.
 
-PRIVATE BY DESIGN
-• No account, no ads, no tracking. The app doesn't even ask for internet access.
+FREE, LIGHT AND PRIVATE
+• No sign-up, no ads, no payments and no tracking. The app doesn't even ask for internet access.
 • Everything stays on your phone. Back up to a file whenever you like, and restore it on a new phone.
 • Coming from a spreadsheet? Import your old fuel and servicing records.
 
