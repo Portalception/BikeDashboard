@@ -1,15 +1,15 @@
 # Bike Dashboard
 
-A personal fuel and servicing tracker for motorbikes, built for riding in Singapore and Malaysia.
-It started as a replacement for a Google Sheet that tracked a Yamaha R3's fill-ups, and grew into a
-full Android app.
+A private fuel and servicing tracker for motorbikes, made for riders who fill up in Singapore and
+Malaysia. It started as a replacement for a Google Sheet that tracked a Yamaha R3's fill-ups, and grew
+into a full Android app.
 
 > **Built mostly with Claude.** Nearly all of the code, tests and design work in this repo was written
 > by [Claude Code](https://claude.com/claude-code) (Anthropic's AI coding assistant), directed and
 > tested by the owner. Commits made this way carry a `Co-Authored-By: Claude` line.
 
-Everything stays on your phone. There's no account, no server and no tracking. Your data only leaves the
-device when you export a backup yourself.
+Everything stays on your phone. There's no account, no server, no ads and no tracking, and the app
+doesn't even ask for internet access. Your data only leaves the device when you export a backup yourself.
 
 ## Download
 
@@ -25,26 +25,28 @@ your download matches, compare its SHA-256 with the one above.
 ## Features
 
 **Fill-ups**
-- Quick entry, one question per card: date → where → amounts → litres → odometer → fuel left.
+- Quick entry, one question per card, in the order you do it at the pump: date, where, what you pumped
+  and paid, odometer, then fuel left.
 - **Singapore:** litres (with Full Tank? and an optional brand: Shell, Esso, SPC, or Caltex and Sinopec
   under Others) → the full price, plus an optional after-discount amount to track card and membership
   discounts.
 - **Malaysia:** RM paid → exchange rate (remembers your last one) → RM the pump charged, converted to SGD.
-- Partial fills: economy is worked out at your next full tank.
+- Partial fills are handled properly: economy is worked out at your next full tank.
 - Warnings for values that look wrong (too many litres for the tank, odd km/L, odd price per litre),
   which you can override.
 
 **Dashboard and history**
-- Rolling week, month, 30-day and lifetime summaries: km/L, cost per KM, cost and km per day.
+- Last fill, week, month (rolling 7 and 30 days) and lifetime summaries: km/L, cost per KM, cost per day
+  and km per day, with optional arrows comparing each card with the period before.
 - Petrol savings from filling up in Malaysia, minus the trip cost.
-- Charts: price per litre, monthly spend by country, KM daily, costs and savings. You can arrange or
-  hide charts and cards.
-- History as cards, with edit and delete.
+- Charts for economy, price per litre, spend by country, KM Daily, costs and savings. Arrange or hide
+  any chart or card, and tap a card for a detailed breakdown.
+- Full history of fill-ups, grouped by month, with edit and delete.
 
 **Servicing and paperwork**
-- Service records and intervals with editable categories.
+- Service records, oil changes and repairs, with intervals by km or days and editable categories.
 - Reminders for services that are due and for paperwork expiries (road tax, insurance and so on).
-- Bike details, including importing a log card PDF.
+- Bike details, filled in for you from your LTA log card PDF.
 
 **More than one bike**
 - Separate profiles for each bike, including rentals, so they don't mix into your own numbers.
@@ -72,7 +74,8 @@ your download matches, compare its SHA-256 with the one above.
 ./gradlew assembleDebug        # debug APK
 ./gradlew testDebugUnitTest    # unit tests
 ./gradlew lintDebug
-./gradlew assembleRelease      # needs your own keystore.properties + keystore, otherwise unsigned
+./gradlew assembleRelease      # release APK: needs your own keystore.properties + keystore, otherwise unsigned
+./gradlew bundleRelease        # release bundle (.aab) for Google Play, same signing setup
 ```
 
 Signing keys, personal data and release APKs are deliberately left out of this repo.

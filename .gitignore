@@ -45,3 +45,8 @@ keystore.properties
 
 # --- Built app files kept for sharing ---
 /releases/
+
+# --- Personal files kept locally, never commit ---
+/data/
+/design/
+/.claude/

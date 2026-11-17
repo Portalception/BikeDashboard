@@ -185,7 +185,7 @@ fun IntervalsScreen(onBack: () -> Unit, viewModel: IntervalsViewModel = viewMode
         }
         Text(
             "Each is due every so many km or days, whichever comes first, counted from the last record of that kind. " +
-                "Reminders start in the warning window and repeat daily or weekly (Settings > Reminders) until you add a new record.",
+                "Reminders start in the warning window and repeat daily or weekly (Settings → Reminders) until you add a new record.",
             Modifier.padding(horizontal = 4.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -231,7 +231,7 @@ fun IntervalsScreen(onBack: () -> Unit, viewModel: IntervalsViewModel = viewMode
             Icon(Icons.Filled.NotificationsActive, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(10.dp))
             Text(
-                "Turn notifications on or off, and pick daily or weekly, in Settings > Reminders.",
+                "Turn notifications on or off, and pick daily or weekly, in Settings → Reminders.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
