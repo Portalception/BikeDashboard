@@ -1,6 +1,6 @@
 # Privacy Policy
 
-_Last updated: 15 November 2026_
+_Last updated: 17 November 2026_
 
 Bike Dashboard is a fuel and servicing tracker for motorbikes. This policy explains what happens to your
 data when you use it.
@@ -19,9 +19,12 @@ Everything is stored only on your device, in the app's private storage:
 - Service records, service intervals and categories
 - Bike details you choose to enter (such as name, plate, registration and paperwork dates), including
   details read from a log card PDF you pick
-- Your settings and appearance choices
+- Your settings, appearance choices and anything you write in the ideas notebook
+- Crash and error reports (diagnostic logs), if the app ever closes unexpectedly
 
-None of this is sent to the developer or anyone else.
+None of this is sent to the developer or anyone else. Diagnostic logs stay on your phone too: they only
+leave it if you choose to share one yourself, for example to report a bug. You can delete them any time
+in Settings.
 
 ## Files you choose to import or export
 
@@ -34,6 +37,10 @@ service's own privacy policy.
 
 - **Notifications:** to remind you when a service or paperwork renewal is due.
 - **Run at startup:** to set your reminders again after the phone restarts.
+
+If you turn on the parallax effect for animated backgrounds, the app reads your phone's motion sensor to
+shift the background as you tilt the phone. This needs no permission, is used only while the app is
+open, and is never stored or sent anywhere.
 
 ## Android backup
 
