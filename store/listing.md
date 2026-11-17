@@ -60,11 +60,14 @@ Auto & Vehicles
 
 fuel tracker, motorcycle, motorbike, fuel economy, petrol, servicing, Singapore, Malaysia
 
-## Graphics (in this folder)
+## Graphics
 
-- App icon: `icon-512.png` (512 × 512)
-- Feature graphic: `feature-1024x500.png` (1024 × 500)
-- Phone screenshots: `screenshots/` (1080 × 2400, made-up sample data)
+Upload the files in `play-upload/`. They meet Play's rules (no transparency where it isn't allowed,
+screenshots no taller than 2:1). The originals next to this file are the source images.
+
+- App icon: `play-upload/icon-512.png` (512 × 512)
+- Feature graphic: `play-upload/feature-1024x500.png` (1024 × 500)
+- Phone screenshots: `play-upload/screenshots/` (1200 × 2400, made-up sample data)
 
 ## App content answers
 
