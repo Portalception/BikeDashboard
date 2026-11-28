@@ -251,34 +251,69 @@ class FillUpFormTest {
         assertTrue(warningsFor(previous, listOf(previous.copy(id = 99)), today).any { "already" in it })
     }
 
-    private fun sgForm(full: String, after: String = "") = FillUpForm(
+    private fun sgForm(paid: String, before: String = "") = FillUpForm(
         date = LocalDate.of(2026, 11, 15), country = Country.SG, odometer = "165000",
-        sgLitres = "12", sgCost = full, sgAfterDiscount = after,
+        sgLitres = "12", sgCost = paid, sgBeforeDiscount = before,
     )
 
     @Test
-    fun noDiscountMeansTheFullPriceIsTheCost() {
-        val fill = (sgForm("32.80").toFillUp(null) as FormResult.Ok).fillUp
-        assertEquals(32.80, fill.sgCostSgd!!, 1e-9)
+    fun priceBeforeDiscountIsOptional() {
+        val fill = (sgForm("24.60").toFillUp(null) as FormResult.Ok).fillUp
+        assertEquals(24.60, fill.sgCostSgd!!, 1e-9)
         assertNull(fill.sgBeforeDiscountSgd)
     }
 
     @Test
-    fun discountIsTheCostAndFullPriceIsKeptForTracking() {
-        val fill = (sgForm("32.80", "24.60").toFillUp(null) as FormResult.Ok).fillUp
+    fun whatYouPaidIsTheCostAndPriceBeforeIsKeptForTracking() {
+        val fill = (sgForm("24.60", "32.80").toFillUp(null) as FormResult.Ok).fillUp
         assertEquals(24.60, fill.sgCostSgd!!, 1e-9)
         assertEquals(32.80, fill.sgBeforeDiscountSgd!!, 1e-9)
         // Editing it again puts the numbers back in the same boxes.
         val again = FillUpForm.from(fill)
-        assertEquals("32.8", again.sgCost)
-        assertEquals("24.6", again.sgAfterDiscount)
+        assertEquals("24.6", again.sgCost)
+        assertEquals("32.8", again.sgBeforeDiscount)
     }
 
     @Test
-    fun oldFillUpWithoutDiscountEditsAsFullPrice() {
+    fun oldFillUpWithoutDiscountEditsAsPaid() {
         val old = FillUp(date = LocalDate.of(2025, 1, 1), country = Country.SG, odometerKm = 1, sgLitres = 10.0, sgCostSgd = 25.0)
         val form = FillUpForm.from(old)
         assertEquals("25", form.sgCost)
-        assertEquals("", form.sgAfterDiscount)
+        assertEquals("", form.sgBeforeDiscount)
+    }
+
+    @Test
+    fun brandAndGradeAreSavedInBothCountries() {
+        val sg = (sgForm("24.60").copy(brand = "Shell", grade = "V-Power").toFillUp(null) as FormResult.Ok).fillUp
+        assertEquals("Shell", sg.brand)
+        assertEquals("V-Power", sg.fuelGrade)
+        assertEquals("V-Power", FillUpForm.from(sg).grade)
+        val my = (myForm.copy(brand = "Petronas", grade = "Primax 97").toFillUp(null) as FormResult.Ok).fillUp
+        assertEquals("Petronas", my.brand)
+        assertEquals("Primax 97", my.fuelGrade)
+    }
+
+    @Test
+    fun changingBrandClearsAGradeItDoesNotSell() {
+        val form = sgForm("24.60").copy(brand = "Esso", grade = "Synergy 92")
+        assertEquals("", form.withBrand("Shell").grade)
+        assertEquals("RON 95", form.copy(brand = "", grade = "RON 95").withBrand("Sinopec").grade)
+    }
+
+    @Test
+    fun changingCountryKeepsOnlyABrandSoldThere() {
+        val shell = sgForm("24.60").copy(brand = "Shell", grade = "FuelSave 95")
+        val inMy = shell.withCountry(Country.MY)
+        assertEquals("Shell", inMy.brand)
+        assertEquals("FuelSave 95", inMy.grade)
+        val spc = sgForm("24.60").copy(brand = "SPC", grade = "RON 92").withCountry(Country.MY)
+        assertEquals("", spc.brand)
+        assertEquals("", spc.grade)
+    }
+
+    @Test
+    fun shellSingaporeHasNo92() {
+        assertTrue(gradesFor(Country.SG, "Shell").none { "92" in it })
+        assertTrue(brandsFor(Country.MY).all.contains("Petronas"))
     }
 }

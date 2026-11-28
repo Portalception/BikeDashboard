@@ -207,7 +207,10 @@ private fun StepCard(step: Step, state: EditState, vm: EditViewModel) {
             hint = litreHint(parseNumber(form.rmCharged), state.preview.myCostSgd, parseNumber(form.myLitres), "RM"),
             value = form.myLitres, suffix = "L", error = state.error,
             onChange = { v -> vm.edit { it.copy(myLitres = v) } }, onNext = vm::next,
-            extra = { FullTankToggle(step, state, vm) },
+            extra = {
+                FullTankToggle(step, state, vm)
+                if (form.country == Country.MY) BrandAndGrade(form, vm)
+            },
         )
         Step.LEGACY_MY_COST -> NumberCard(
             part = "Old Spreadsheet Fill-Up",
@@ -234,12 +237,12 @@ private fun StepCard(step: Step, state: EditState, vm: EditViewModel) {
         Step.SG_PAID -> NumberCard(
             part = if (mixed) "Singapore Part" else null,
             question = if (mixed) "How much did you pay in Singapore?" else "How much did you pay?",
-            hint = sgPaidHint(parseNumber(form.sgCost), parseNumber(form.sgLitres), parseNumber(form.sgAfterDiscount)),
+            hint = sgPaidHint(parseNumber(form.sgCost), parseNumber(form.sgLitres), parseNumber(form.sgBeforeDiscount)),
             value = form.sgCost, prefix = "S$", error = state.error,
             onChange = { v -> vm.edit { it.copy(sgCost = v) } }, onNext = vm::next,
             extra = {
                 if (form.country == Country.SG) {
-                    AfterDiscountField(form.sgAfterDiscount, onNext = vm::next) { v -> vm.edit { it.copy(sgAfterDiscount = v) } }
+                    BeforeDiscountField(form.sgBeforeDiscount, onNext = vm::next) { v -> vm.edit { it.copy(sgBeforeDiscount = v) } }
                 }
             },
         )
@@ -251,7 +254,7 @@ private fun StepCard(step: Step, state: EditState, vm: EditViewModel) {
             onChange = { v -> vm.edit { it.copy(sgLitres = v) } }, onNext = vm::next,
             extra = {
                 FullTankToggle(step, state, vm)
-                if (form.country == Country.SG) BrandMenu(form.brand) { b -> vm.edit { it.copy(brand = b) } }
+                if (form.country == Country.SG) BrandAndGrade(form, vm)
             },
         )
         Step.ODOMETER -> NumberCard(
@@ -269,28 +272,27 @@ private fun StepCard(step: Step, state: EditState, vm: EditViewModel) {
 }
 
 /**
- * Under "How much did you pay?" in Singapore: the price per litre of what you paid (the discounted
- * amount if there is one), and the discount when both are filled in.
+ * Under "How much did you pay?" in Singapore: the price per litre of what you paid, and the
+ * discount when the price before it is filled in too.
  */
-private fun sgPaidHint(full: Double?, litres: Double?, after: Double?): String {
-    val cost = after?.takeIf { it > 0 } ?: full
-    val perLitre = if (cost != null && cost > 0 && litres != null && litres > 0) "That works out to ${sgdPerLitre(cost / litres)}." else null
-    val discount = discountOf(after, full)?.let { "You saved ${sgd(it.savedSgd)} (${String.format(Locale.ENGLISH, "%.0f", it.percent)}% off)." }
-    return listOfNotNull(perLitre, discount).joinToString(" ").ifEmpty { "The full price. Got a discount? Add what you paid below." }
+private fun sgPaidHint(paid: Double?, litres: Double?, before: Double?): String {
+    val perLitre = if (paid != null && paid > 0 && litres != null && litres > 0) "That works out to ${sgdPerLitre(paid / litres)}." else null
+    val discount = discountOf(paid, before)?.let { "You saved ${sgd(it.savedSgd)} (${String.format(Locale.ENGLISH, "%.0f", it.percent)}% off)." }
+    return listOfNotNull(perLitre, discount).joinToString(" ").ifEmpty { "What you actually paid, after any discount." }
 }
 
 /**
- * An optional second box under the Singapore amount: what you paid after a card or membership
- * discount. When it's filled in, it's the cost, and the full price above is kept for tracking.
+ * An optional second box under the Singapore amount: the price before a card or membership
+ * discount. It's only kept to track how much you saved; what you paid above is the cost.
  */
 @Composable
-private fun AfterDiscountField(value: String, onNext: () -> Unit, onChange: (String) -> Unit) {
+private fun BeforeDiscountField(value: String, onNext: () -> Unit, onChange: (String) -> Unit) {
     Spacer(Modifier.height(16.dp))
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text("After discount (optional)") },
+        label = { Text("Before discount (optional)") },
         textStyle = MaterialTheme.typography.titleLarge.copy(fontFamily = NumberFont),
         prefix = { Text("S$ ", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
         singleLine = true,
@@ -445,12 +447,25 @@ private fun WhereCard(state: EditState, vm: EditViewModel) {
     }
 }
 
+/** "Brand" and "Grade" under "Full Tank?" on the litres card. The grades on offer follow the brand. */
+@Composable
+private fun BrandAndGrade(form: FillUpForm, vm: EditViewModel) {
+    val brands = brandsFor(form.country)
+    PickMenu("Brand", "Optional. Which petrol station you used.", form.brand, brands.main, brands.others) { b ->
+        vm.edit { it.withBrand(b) }
+    }
+    PickMenu("Grade", "Optional. Which fuel you pumped.", form.grade, gradesFor(form.country, form.brand), emptyList()) { g ->
+        vm.edit { it.copy(grade = g) }
+    }
+}
+
 /**
- * "Brand" under "Full Tank?" on a Singapore litres card: an optional pick from a menu of the main
- * brands, with the smaller ones under "Others" and "None" to clear it.
+ * An optional pick from a menu: the [main] choices, the smaller ones under "Others" (if there
+ * are any) and "None" to clear it.
  */
 @Composable
-private fun BrandMenu(brand: String, onPick: (String) -> Unit) {
+private fun PickMenu(title: String, hint: String, value: String, main: List<String>, otherChoices: List<String>, onPick: (String) -> Unit) {
+    val brand = value
     var open by remember { mutableStateOf(false) }
     var others by remember { mutableStateOf(false) }
     Spacer(Modifier.height(10.dp))
@@ -466,9 +481,9 @@ private fun BrandMenu(brand: String, onPick: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text("Brand", style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Optional. Which petrol station you used.",
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -486,12 +501,16 @@ private fun BrandMenu(brand: String, onPick: (String) -> Unit) {
                 open = false
             }
             if (!others) {
-                SG_MAIN_BRANDS.forEach { b -> BrandItem(b, b == brand) { pick(b) } }
-                DropdownMenuItem(
-                    text = { Text(if (brand in SG_OTHER_BRANDS) "Others ($brand)" else "Others") },
-                    trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-                    onClick = { others = true },
-                )
+                main.forEach { b -> BrandItem(b, b == brand) { pick(b) } }
+                // An old pick that's no longer on the list still shows, so it can be kept.
+                if (brand.isNotBlank() && brand !in main && brand !in otherChoices) BrandItem(brand, true) { pick(brand) }
+                if (otherChoices.isNotEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text(if (brand in otherChoices) "Others ($brand)" else "Others") },
+                        trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                        onClick = { others = true },
+                    )
+                }
                 HorizontalDivider()
                 BrandItem("None", brand.isBlank()) { pick("") }
             } else {
@@ -501,7 +520,7 @@ private fun BrandMenu(brand: String, onPick: (String) -> Unit) {
                     onClick = { others = false },
                 )
                 HorizontalDivider()
-                SG_OTHER_BRANDS.forEach { b -> BrandItem(b, b == brand) { pick(b) } }
+                otherChoices.forEach { b -> BrandItem(b, b == brand) { pick(b) } }
             }
         }
     }
@@ -644,9 +663,13 @@ private fun ReviewCard(state: EditState, vm: EditViewModel) {
                 state.steps.forEach { step ->
                     answer(step, form)?.let { add(Triple(step, label(step, form), it)) }
                     if (step == fullStep) add(Triple(step, "Full Tank", if (form.fullTank) "Yes" else "No"))
-                    if (step == Step.SG_LITRES && form.country == Country.SG) add(Triple(step, "Brand", form.brand.ifBlank { "Not recorded" }))
-                    if (step == Step.SG_PAID && form.country == Country.SG && form.sgAfterDiscount.isNotBlank()) {
-                        add(Triple(step, "After Discount", "S$${form.sgAfterDiscount}"))
+                    val brandStep = (step == Step.SG_LITRES && form.country == Country.SG) || (step == Step.MY_LITRES && form.country == Country.MY)
+                    if (brandStep) {
+                        add(Triple(step, "Brand", form.brand.ifBlank { "Not recorded" }))
+                        add(Triple(step, "Grade", form.grade.ifBlank { "Not recorded" }))
+                    }
+                    if (step == Step.SG_PAID && form.country == Country.SG && form.sgBeforeDiscount.isNotBlank()) {
+                        add(Triple(step, "Before Discount", "S$${form.sgBeforeDiscount}"))
                     }
                 }
             }
@@ -710,7 +733,7 @@ private fun label(step: Step, form: FillUpForm): String {
         Step.LEGACY_MY_COST -> "Cost"
         Step.UNSPLIT_LITRES -> "Total Litres"
         Step.UNSPLIT_COST -> "Total Cost"
-        Step.SG_PAID -> if (mixed) "Paid in SG" else if (form.sgAfterDiscount.isNotBlank()) "Full Price" else "Paid"
+        Step.SG_PAID -> if (mixed) "Paid in SG" else "Paid"
         Step.SG_LITRES -> if (mixed) "Litres in SG" else "Litres"
         Step.ODOMETER -> "Odometer"
         Step.FUEL_LEFT -> "Fuel Left"

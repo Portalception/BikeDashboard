@@ -79,16 +79,16 @@ class StepsTest {
 
     @Test
     fun brandMenuHasTheMainThreeAndTheRestUnderOthers() {
-        assertEquals(listOf("Shell", "Esso", "SPC"), SG_MAIN_BRANDS)
-        assertEquals(listOf("Caltex", "Sinopec"), SG_OTHER_BRANDS)
+        assertEquals(listOf("Shell", "Esso", "SPC"), brandsFor(Country.SG).main)
+        assertEquals(listOf("Caltex", "Sinopec"), brandsFor(Country.SG).others)
     }
 
     @Test
-    fun brandIsSavedForSingaporeOnly() {
+    fun brandIsSavedInBothCountries() {
         val sg = FillUpForm(date = today, country = Country.SG, sgLitres = "10", sgCost = "28", odometer = "1000", brand = "Shell")
         assertEquals("Shell", (sg.toFillUp(null) as FormResult.Ok).fillUp.brand)
         assertEquals(null, (sg.copy(brand = " ").toFillUp(null) as FormResult.Ok).fillUp.brand)
         val my = sg.withCountry(Country.MY).copy(myLitres = "10", rate = "3.2", rmCharged = "30")
-        assertEquals(null, (my.toFillUp(null) as FormResult.Ok).fillUp.brand)
+        assertEquals("Shell", (my.toFillUp(null) as FormResult.Ok).fillUp.brand)
     }
 }

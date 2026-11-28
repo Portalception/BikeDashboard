@@ -117,6 +117,24 @@ class MigrationTest {
         }
     }
 
+    /** Version 13 adds the fuel grade; fill-ups from before have none. */
+    @Test
+    fun version12FillUpsHaveNoGrade() {
+        helper.createDatabase(dbName, 12).apply {
+            execSQL("INSERT INTO fill_ups (id, profileId, date, country, odometerKm, sgLitres, sgCostSgd, noSpecialTrip, fullTank, brand, sgBeforeDiscountSgd) VALUES (1, 1, 20354, 'SG', 162999, 9.713, 26.44, 0, 1, 'Shell', 30.0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(dbName, 13, true).apply {
+            query("SELECT brand, sgBeforeDiscountSgd, fuelGrade FROM fill_ups").use {
+                it.moveToFirst()
+                assertEquals("Shell", it.getString(0))
+                assertEquals(30.0, it.getDouble(1), 1e-9)
+                assertEquals(true, it.isNull(2))
+            }
+            close()
+        }
+    }
+
     /** Version 12 adds the Singapore price before discount; fill-ups from before have none. */
     @Test
     fun version11FillUpsHaveNoPriceBeforeDiscount() {

@@ -75,11 +75,11 @@ private object SeedCallback : RoomDatabase.Callback() {
  * version 8 adds the registration date, year, engine size and colour from the log card,
  * version 10 marks partial fill-ups (existing ones are full tanks), version 11 adds the
  * petrol brand to fill-ups (none recorded for existing ones) and version 12 adds the Singapore
- * price before discount (none for existing ones).
+ * price before discount (none for existing ones) and version 13 the fuel grade (none for existing ones).
  */
 @Database(
     entities = [FillUp::class, Profile::class, BikeDetails::class, ServiceRecord::class, ServiceInterval::class, ServiceCategory::class],
-    version = 12,
+    version = 13,
     autoMigrations = [
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
@@ -91,6 +91,7 @@ private object SeedCallback : RoomDatabase.Callback() {
         AutoMigration(from = 9, to = 10),
         AutoMigration(from = 10, to = 11),
         AutoMigration(from = 11, to = 12),
+        AutoMigration(from = 12, to = 13),
     ],
 )
 @TypeConverters(Converters::class)

@@ -58,7 +58,7 @@ data class FillUp(
      */
     @ColumnInfo(defaultValue = "1") val fullTank: Boolean = true,
 
-    /** The petrol brand (Shell, Esso …), if you picked one. Only asked for in Singapore; optional. */
+    /** The petrol brand (Shell, Petronas …), if you picked one. Optional; not for old mixed fill-ups. */
     val brand: String? = null,
 
     /**
@@ -66,6 +66,9 @@ data class FillUp(
      * [sgCostSgd] is always what you actually paid. Only asked for in Singapore; optional.
      */
     val sgBeforeDiscountSgd: Double? = null,
+
+    /** The fuel grade (RON 95, V-Power …), if you picked one. Optional; in Singapore the choices depend on [brand]. */
+    val fuelGrade: String? = null,
 
     /** "Estimated Max" from the spreadsheet. Kept for export only, never shown. */
     val estimatedMax: Double? = null,

@@ -64,11 +64,41 @@ fun FillUpForm.errorFor(step: Step, base: FillUp?): String? {
 fun FillUpForm.firstStepWithError(base: FillUp?): Step? =
     stepsFor(this).firstOrNull { errorFor(it, base) != null }
 
-/** The main petrol brands in Singapore, offered first in the brand menu. */
-val SG_MAIN_BRANDS = listOf("Shell", "Esso", "SPC")
+/** A country's petrol brands: the main ones offered first in the menu, the smaller ones under "Others". */
+data class Brands(val main: List<String>, val others: List<String>) {
+    val all get() = main + others
+}
 
-/** The smaller ones, tucked under "Others" in the brand menu. */
-val SG_OTHER_BRANDS = listOf("Caltex", "Sinopec")
+/** The brands to offer in [country]. Old mixed fill-ups have none. */
+fun brandsFor(country: Country): Brands = when (country) {
+    Country.SG -> Brands(listOf("Shell", "Esso", "SPC"), listOf("Caltex", "Sinopec"))
+    Country.MY -> Brands(listOf("Petronas", "Shell", "Petron"), listOf("Caltex", "BHPetrol"))
+    Country.MIXED -> Brands(emptyList(), emptyList())
+}
+
+/**
+ * The fuel grades to offer, which depend on the country and brand (Shell Singapore sells
+ * FuelSave 95 and V-Power, and no 92). With no brand, just the plain RON numbers.
+ */
+fun gradesFor(country: Country, brand: String): List<String> = when (country) {
+    Country.SG -> when (brand) {
+        "Shell" -> listOf("FuelSave 95", "V-Power")
+        "Esso" -> listOf("Synergy 92", "Synergy 95", "Synergy 98")
+        "SPC" -> listOf("RON 92", "RON 95", "RON 98")
+        "Caltex" -> listOf("Techron 92", "Techron 95", "Platinum 98")
+        "Sinopec" -> listOf("RON 95", "RON 98", "X-Power")
+        else -> listOf("RON 92", "RON 95", "RON 98", "Premium")
+    }
+    Country.MY -> when (brand) {
+        "Petronas" -> listOf("Primax 95", "Primax 97")
+        "Shell" -> listOf("FuelSave 95", "V-Power 97")
+        "Petron" -> listOf("Blaze 95", "Blaze 97", "Blaze 100")
+        "Caltex" -> listOf("Techron 95", "Platinum 97")
+        "BHPetrol" -> listOf("Infiniti 95", "Infiniti 97")
+        else -> listOf("RON 95", "RON 97", "RON 100")
+    }
+    Country.MIXED -> emptyList()
+}
 
 /** RM amounts you pay most often (larger first on a tie), for one-tap buttons on the "How much did you pay?" card. */
 fun commonRmPaid(fillUps: List<FillUp>, count: Int = 4): List<Double> =

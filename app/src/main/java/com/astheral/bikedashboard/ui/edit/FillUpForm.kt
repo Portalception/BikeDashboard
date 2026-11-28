@@ -13,7 +13,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class Field {
-    ODOMETER, SG_LITRES, SG_COST, SG_AFTER_DISCOUNT, MY_LITRES, RM_PAID, RATE, RM_CHARGED,
+    ODOMETER, SG_LITRES, SG_COST, SG_BEFORE_DISCOUNT, MY_LITRES, RM_PAID, RATE, RM_CHARGED,
     LEGACY_MY_COST, UNSPLIT_LITRES, UNSPLIT_COST, BARS_LEFT, RESERVE_KM,
 }
 
@@ -29,10 +29,10 @@ data class FillUpForm(
     val country: Country,
     val odometer: String = "",
     val sgLitres: String = "",
-    /** In Singapore, the full price the pump showed; with no discount that's what you paid. */
+    /** In Singapore, what you actually paid (after any discount). This is the cost. */
     val sgCost: String = "",
-    /** Optional, Singapore only: what you paid after a card or membership discount. When filled in, it's the cost. */
-    val sgAfterDiscount: String = "",
+    /** Optional, Singapore only: the price before a card or membership discount, kept just for tracking. */
+    val sgBeforeDiscount: String = "",
     val myLitres: String = "",
     val rmPaid: String = "",
     val rate: String = "",
@@ -40,8 +40,10 @@ data class FillUpForm(
     val noSpecialTrip: Boolean = false,
     /** Filled to full. A partial fill's economy is worked out at the next full tank. */
     val fullTank: Boolean = true,
-    /** The petrol brand picked in Singapore, or blank for none. */
+    /** The petrol brand picked, or blank for none. */
     val brand: String = "",
+    /** The fuel grade picked, or blank for none. */
+    val grade: String = "",
     val barsLeft: String = "",
     val reserveKm: String = "",
     /** Old MY fill-up with no RM amounts: its SGD cost is edited directly. */
@@ -56,8 +58,17 @@ data class FillUpForm(
     val hasMyPart get() = country == Country.MY || (country == Country.MIXED && !legacyMixed)
 
     /** Switching country turns an old-style fill-up into a normal one. */
-    fun withCountry(new: Country): FillUpForm =
-        if (new == country) this else copy(country = new, legacyMy = false, legacyMixed = false)
+    fun withCountry(new: Country): FillUpForm {
+        if (new == country) return this
+        // A brand sold in both countries (Shell, Caltex) is kept; its grade is kept only if the new country has it.
+        val newBrand = brand.takeIf { it in brandsFor(new).all }.orEmpty()
+        val newGrade = grade.takeIf { it in gradesFor(new, newBrand) }.orEmpty()
+        return copy(country = new, legacyMy = false, legacyMixed = false, brand = newBrand, grade = newGrade)
+    }
+
+    /** Picks a brand; a grade the new brand doesn't sell is cleared. */
+    fun withBrand(new: String): FillUpForm =
+        copy(brand = new, grade = grade.takeIf { it in gradesFor(country, new) }.orEmpty())
 
     companion object {
         fun from(fill: FillUp): FillUpForm {
@@ -68,9 +79,8 @@ data class FillUpForm(
                 country = fill.country,
                 odometer = fill.odometerKm.toString(),
                 sgLitres = text(fill.sgLitres),
-                // With a discount, the main box holds the full price and the cost goes in the second box.
-                sgCost = text(fill.sgBeforeDiscountSgd ?: fill.sgCostSgd),
-                sgAfterDiscount = if (fill.sgBeforeDiscountSgd != null) text(fill.sgCostSgd) else "",
+                sgCost = text(fill.sgCostSgd),
+                sgBeforeDiscount = text(fill.sgBeforeDiscountSgd),
                 myLitres = text(fill.myLitres),
                 rmPaid = text(fill.rmPaid),
                 rate = rateText(fill.rmPerSgd),
@@ -78,6 +88,7 @@ data class FillUpForm(
                 noSpecialTrip = fill.noSpecialTrip,
                 fullTank = fill.fullTank,
                 brand = fill.brand.orEmpty(),
+                grade = fill.fuelGrade.orEmpty(),
                 barsLeft = fill.barsLeft?.toString().orEmpty(),
                 reserveKm = text(fill.reserveKm),
                 legacyMy = legacyMy,
@@ -137,10 +148,9 @@ fun FillUpForm.toFillUp(base: FillUp?): FormResult {
     }
 
     val sgLitres = if (hasSgPart) required(Field.SG_LITRES, sgLitres) else null
-    val sgFull = if (hasSgPart) required(Field.SG_COST, sgCost) else null
-    // A discounted amount, when given, is what you paid; the full price is then kept just for tracking.
-    val sgAfter = if (country == Country.SG) optional(Field.SG_AFTER_DISCOUNT, sgAfterDiscount)?.takeIf { it > 0 } else null
-    val sgCost = sgAfter ?: sgFull
+    // What you paid is the cost; the price before a discount is optional and only kept for tracking.
+    val sgCost = if (hasSgPart) required(Field.SG_COST, sgCost) else null
+    val sgBefore = if (country == Country.SG) optional(Field.SG_BEFORE_DISCOUNT, sgBeforeDiscount)?.takeIf { it > 0 } else null
 
     val myLitres = if (hasMyPart) required(Field.MY_LITRES, myLitres) else null
     val newStyleMy = hasMyPart && !(country == Country.MY && legacyMy)
@@ -182,9 +192,10 @@ fun FillUpForm.toFillUp(base: FillUp?): FormResult {
         reserveKm = reserve?.takeIf { it > 0 },
         noSpecialTrip = if (country == Country.SG) false else noSpecialTrip,
         fullTank = fullTank,
-        // The brand is only asked for in Singapore.
-        brand = brand.trim().takeIf { it.isNotEmpty() && country == Country.SG },
-        sgBeforeDiscountSgd = if (sgAfter != null) sgFull else null,
+        // New fill-ups are Singapore or Malaysia; old mixed ones don't get a brand or grade.
+        brand = brand.trim().takeIf { it.isNotEmpty() && country != Country.MIXED },
+        sgBeforeDiscountSgd = sgBefore,
+        fuelGrade = grade.trim().takeIf { it.isNotEmpty() && country != Country.MIXED },
     )
     return FormResult.Ok(fill)
 }
@@ -257,7 +268,7 @@ fun warningsFor(fill: FillUp, others: List<FillUp>, today: LocalDate, tankLitres
     val sgBefore = fill.sgBeforeDiscountSgd
     val sgPaid = fill.sgCostSgd
     if (sgBefore != null && sgPaid != null && sgBefore < sgPaid) {
-        warnings += "The amount after discount (S$${fmt(2, sgPaid)}) is more than the full price (S$${fmt(2, sgBefore)})."
+        warnings += "What you paid (S$${fmt(2, sgPaid)}) is more than the price before discount (S$${fmt(2, sgBefore)})."
     }
     val rmPaid = fill.rmPaid
     val rmCharged = fill.rmCharged

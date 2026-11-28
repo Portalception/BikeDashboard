@@ -10,6 +10,16 @@ data class Release(val version: String, val date: LocalDate, val changes: List<S
 /** Major changes in each version, newest first, as short phrases. Add an entry with every version you share. */
 val CHANGELOG = listOf(
     Release(
+        version = "1.0.5",
+        date = LocalDate.of(2026, 11, 28),
+        changes = listOf(
+            "Pick the fuel grade when filling up. The choices follow the brand, like Shell V-Power or Petronas Primax 97",
+            "Malaysian fill-ups can have a brand too: Petronas, Shell, Petron, Caltex or BHPetrol",
+            "Singapore: the main box is now what you actually paid. The price before discount is optional",
+            "Background page: a new \"Just the Background\" button hides everything so you can watch it",
+        ),
+    ),
+    Release(
         version = "1.0.4",
         date = LocalDate.of(2026, 11, 17),
         changes = listOf(

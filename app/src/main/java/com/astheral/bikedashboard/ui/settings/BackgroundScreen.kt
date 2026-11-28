@@ -1,6 +1,25 @@
 package com.astheral.bikedashboard.ui.settings
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -95,6 +114,77 @@ fun BackgroundScreen(onBack: () -> Unit, viewModel: PersonalisationViewModel = v
     val shown = LocalBackgroundLook.current
     val context = LocalContext.current
     val canAnimate = remember(context) { animationsOn(context) }
+    var viewing by rememberSaveable { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize()) {
+        AnimatedVisibility(viewing, enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
+            JustTheBackground(onExit = { viewing = false })
+        }
+        AnimatedVisibility(!viewing, enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
+            BackgroundSettings(onBack, onView = { viewing = true }, viewModel, canAnimate)
+        }
+    }
+}
+
+private const val FADE_MS = 400
+
+/**
+ * Nothing but the moving background, full screen with the status and navigation bars hidden.
+ * Tapping anywhere (or Back) brings the page back. A hint says so for a moment, then fades away.
+ */
+@Composable
+private fun JustTheBackground(onExit: () -> Unit) {
+    BackHandler(onBack = onExit)
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = view.context.findActivity()?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars?.hide(WindowInsetsCompat.Type.systemBars())
+        // Keep the screen on while you watch.
+        view.keepScreenOn = true
+        onDispose {
+            bars?.show(WindowInsetsCompat.Type.systemBars())
+            view.keepScreenOn = false
+        }
+    }
+    var hint by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(2500)
+        hint = false
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onExit),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        AnimatedVisibility(hint, enter = fadeIn(), exit = fadeOut(tween(800))) {
+            Text(
+                "Tap anywhere to come back",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .padding(bottom = 48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f))
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            )
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+@Composable
+private fun BackgroundSettings(onBack: () -> Unit, onView: () -> Unit, viewModel: PersonalisationViewModel, canAnimate: Boolean) {
+    val appearance by viewModel.appearance.collectAsState()
+    val bikeName by viewModel.bikeName.collectAsState()
+    val update = viewModel::updateAppearance
+    val shown = LocalBackgroundLook.current
 
     Column(
         Modifier
@@ -107,7 +197,8 @@ fun BackgroundScreen(onBack: () -> Unit, viewModel: PersonalisationViewModel = v
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            Text("Background", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Background", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            IconButton(onClick = onView) { Icon(Icons.Filled.Fullscreen, contentDescription = "Just the background") }
         }
 
         SectionHeader(Icons.Filled.Wallpaper, "Style")
@@ -159,6 +250,12 @@ fun BackgroundScreen(onBack: () -> Unit, viewModel: PersonalisationViewModel = v
                     onPick = { dir -> update { it.copy(backgroundStyle = BackgroundStyle.RAIN, backgroundRain = dir) } },
                     onDismiss = { holding = null },
                 )
+            }
+        }
+        if (shown.style != BackgroundStyle.NONE) {
+            Spacer(Modifier.height(10.dp))
+            GroupCard(color = glass()) {
+                SettingRow(Icons.Filled.Fullscreen, "Just the Background", "Hide everything and enjoy the view. Tap to come back.", onClick = onView)
             }
         }
 
