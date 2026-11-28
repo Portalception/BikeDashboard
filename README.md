@@ -17,6 +17,7 @@ Get the latest APK from [Releases](https://github.com/Portalception/BikeDashboar
 
 | Version | File | Virus scan | SHA-256 |
 |---|---|---|---|
+| 1.0.5 | [BikeDashboard-1.0.5.apk](https://github.com/Portalception/BikeDashboard/releases/download/v1.0.5/BikeDashboard-1.0.5.apk) | [VirusTotal: 0/67 clean](https://www.virustotal.com/gui/file/1d3f79faf6a8c337643e7b64cdd0934803e40b576ead7d51bfd86096d3504a18) | `1d3f79faf6a8c337643e7b64cdd0934803e40b576ead7d51bfd86096d3504a18` |
 | 1.0.2 | [BikeDashboard-1.0.2.apk](https://github.com/Portalception/BikeDashboard/releases/download/v1.0.2/BikeDashboard-1.0.2.apk) | [VirusTotal: 0/59 clean](https://www.virustotal.com/gui/file/7444059c8c8fa89be85bffb8296126af08acdc83b9d27eb6e8619ea3b3f9a8e1) | `7444059c8c8fa89be85bffb8296126af08acdc83b9d27eb6e8619ea3b3f9a8e1` |
 
 To install, open the APK on your phone and allow installing from that source when Android asks. To check
@@ -27,10 +28,12 @@ your download matches, compare its SHA-256 with the one above.
 **Fill-ups**
 - Quick entry, one question per card, in the order you do it at the pump: date, where, what you pumped
   and paid, odometer, then fuel left.
-- **Singapore:** litres (with Full Tank? and an optional brand: Shell, Esso, SPC, or Caltex and Sinopec
-  under Others) → the full price, plus an optional after-discount amount to track card and membership
-  discounts.
-- **Malaysia:** RM paid → exchange rate (remembers your last one) → RM the pump charged, converted to SGD.
+- **Singapore:** litres (with Full Tank?, an optional brand: Shell, Esso, SPC, or Caltex and Sinopec
+  under Others, and the fuel grade) → what you paid, plus an optional price before discount to track
+  card and membership discounts.
+- **Malaysia:** RM paid → exchange rate (remembers your last one) → RM the pump charged, converted to SGD
+  → litres, with an optional brand (Petronas, Shell, Petron, or Caltex and BHPetrol under Others) and grade.
+- **Fuel grades** follow the brand you picked, like Shell V-Power, Esso Synergy 98 or Petronas Primax 97.
 - Partial fills are handled properly: economy is worked out at your next full tank.
 - Warnings for values that look wrong (too many litres for the tank, odd km/L, odd price per litre),
   which you can override.
@@ -55,7 +58,8 @@ your download matches, compare its SHA-256 with the one above.
 **Personalisation**
 - Colour presets, AMOLED black, your own primary and accent colours, and app icon choices.
 - Animated backgrounds (Racetrack with six tracks, Rain on Visor with a choice of direction or one
-  that follows gravity, Night Ride and more) with parallax tilt.
+  that follows gravity, Night Ride and more) with parallax tilt. "Just the Background" hides everything
+  so you can simply watch it.
 
 **Backups**
 - Full JSON backup of everything, plus a CSV backup of fill-ups.
